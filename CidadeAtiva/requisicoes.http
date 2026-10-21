@@ -1,0 +1,13 @@
+
+### Registrar uma denúncia
+POST http://localhost:8080/api/denuncias
+Content-Type: application/json
+
+{
+  "titulo": "Buraco na rua",
+  "descricao": "Existe um buraco grande próximo à calçada",
+  "prioridade": "ALTA"
+}
+
+### Listar todas as denúncias
+GET http://localhost:8080/api/denuncias
