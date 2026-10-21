@@ -1,0 +1,37 @@
+package br.com.cidadeativa.controller;
+
+import br.com.cidadeativa.dto.DenunciaRequest;
+import br.com.cidadeativa.model.Denuncia;
+import br.com.cidadeativa.service.DenunciaService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController //Informa ao Spring que a classe recebe requisições da API e retorna dados, como JSON.
+@RequestMapping("/api/denuncias") //Define o endereço-base dos endpoints.
+public class DenunciaController {
+
+    private final DenunciaService denunciaService;
+
+    public DenunciaController(DenunciaService denunciaService) {
+        this.denunciaService = denunciaService;
+    }
+
+    @PostMapping //Define o endpoint que recebe uma nova denúncia.
+    @ResponseStatus(HttpStatus.CREATED) //Define o status HTTP quando o cadastro é concluído.
+    public Denuncia registrar(
+            @RequestBody DenunciaRequest request) {//Converte o JSON recebido em um objeto
+
+        return denunciaService.registrar(
+                request.getTitulo(),
+                request.getDescricao(),
+                request.getPrioridade()
+        );
+    }
+
+    @GetMapping //Define o endpoint que lista as denúncias registradas.
+    public List<Denuncia> listarTodas() {
+        return denunciaService.listarTodas();
+    }
+}
