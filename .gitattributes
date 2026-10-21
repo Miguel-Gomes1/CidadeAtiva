@@ -1,0 +1,2 @@
+CidadeAtiva/src/main/java/br/com/cidadeativa/service/oracleJdk-27/lib/modules filter=lfs diff=lfs merge=lfs -text
+CidadeAtiva/target/classes/br/com/cidadeativa/service/oracleJdk-27/lib/modules filter=lfs diff=lfs merge=lfs -text
