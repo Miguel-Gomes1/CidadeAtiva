@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.Optional;
 
 @Service //Informa ao Spring que essa classe faz parte da camada de serviços e
         // pode ser utilizada por outros componentes da aplicação.
@@ -60,5 +61,24 @@ public class DenunciaService {
                 .stream()
                 .sorted(Comparator.comparing(Denuncia::getId))
                 .toList();
+    }
+
+    public Optional<Denuncia> buscarPorId(Long id) {
+        return Optional.ofNullable(denuncias.get(id));
+    }
+
+    public Optional<Denuncia> buscarPorProtocolo(
+            String protocolo) {
+
+        if (protocolo == null || protocolo.isBlank()) {
+            return Optional.empty();
+        }
+
+        return denuncias.values()
+                .stream()
+                .filter(denuncia ->
+                        denuncia.getProtocolo()
+                                .equalsIgnoreCase(protocolo.trim()))
+                .findFirst();
     }
 }
