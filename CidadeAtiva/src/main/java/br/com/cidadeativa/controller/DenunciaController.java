@@ -5,6 +5,7 @@ import br.com.cidadeativa.model.Denuncia;
 import br.com.cidadeativa.service.DenunciaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -34,4 +35,27 @@ public class DenunciaController {
     public List<Denuncia> listarTodas() {
         return denunciaService.listarTodas();
     }
+
+    @GetMapping("/{id}")
+    public Denuncia buscarPorId(
+            @PathVariable("id") Long id) {
+
+        return denunciaService.buscarPorId(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Denúncia não encontrada."));
+    }
+
+    @GetMapping("/protocolo/{protocolo}")
+    public Denuncia buscarPorProtocolo(
+            @PathVariable("protocolo") String protocolo) {
+
+        return denunciaService.buscarPorProtocolo(protocolo)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Protocolo não encontrado."));
+    }
+
 }
