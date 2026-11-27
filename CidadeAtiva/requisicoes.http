@@ -1,6 +1,6 @@
 
 ### Registrar uma denúncia
-POST http://localhost:8080/api/denuncias
+POST http://localhost:8081/api/denuncias
 Content-Type: application/json
 
 {
@@ -10,4 +10,44 @@ Content-Type: application/json
 }
 
 ### Listar todas as denúncias
-GET http://localhost:8080/api/denuncias
+GET http://localhost:8081/api/denuncias
+
+### Cadastro
+POST http://localhost:8081/api/cadastros
+Content-Type: application/json
+
+{
+  "nome": "Pessoa Teste",
+  "email": "teste@example.com",
+  "cpf": "529.982.247-25",
+  "senha": "SenhaAntiga123!",
+  "telefone": "11987654321"
+}
+
+### Login inicial
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{
+  "email": "teste@example.com",
+  "senha": "SenhaAntiga123!"
+}
+
+### Recuperação
+POST http://localhost:8081/api/senha/recuperar
+Content-Type: application/json
+
+{
+  "email": "teste@example.com",
+  "cpf": "529.982.247-25",
+  "novaSenha": "SenhaNova123!"
+}
+
+### Login com a senha nova
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{
+  "email": "teste@example.com",
+  "senha": "SenhaNova123!"
+}
