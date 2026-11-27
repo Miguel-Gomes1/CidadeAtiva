@@ -3,6 +3,7 @@ package br.com.cidadeativa.controller;
 import br.com.cidadeativa.dto.DenunciaRequest;
 import br.com.cidadeativa.model.Denuncia;
 import br.com.cidadeativa.service.DenunciaService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,7 +23,7 @@ public class DenunciaController {
     @PostMapping //Define o endpoint que recebe uma nova denúncia.
     @ResponseStatus(HttpStatus.CREATED) //Define o status HTTP quando o cadastro é concluído.
     public Denuncia registrar(
-            @RequestBody DenunciaRequest request) {//Converte o JSON recebido em um objeto
+            @Valid @RequestBody DenunciaRequest request) {//Converte o JSON recebido em um objeto
 
         return denunciaService.registrar(
                 request.getTitulo(),
