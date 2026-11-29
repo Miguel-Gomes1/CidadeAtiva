@@ -6,6 +6,7 @@ import br.com.cidadeativa.dto.AtualizarStatusRequest;
 import br.com.cidadeativa.model.Denuncia;
 import br.com.cidadeativa.service.DenunciaService;
 import jakarta.validation.Valid;
+import br.com.cidadeativa.model.HistoricoStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -86,6 +87,28 @@ public class DenunciaController {
         return denunciaService.atualizarStatus(
                 id,
                 request.getStatus()
+        );
+    }
+
+    // 6. CONSULTAR O HISTÓRICO DE UMA DENÚNCIA
+    @GetMapping("/{id}/historico")
+    public List<HistoricoStatus> listarHistorico(
+            @PathVariable("id") Long id) {
+
+        return denunciaService.listarHistorico(id);
+    }
+
+    // 7. ATUALIZAR OS DADOS DE UMA DENÚNCIA
+    @PutMapping("/{id}")
+    public Denuncia atualizarDados(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody DenunciaRequest request) {
+
+        return denunciaService.atualizarDados(
+                id,
+                request.getTitulo(),
+                request.getDescricao(),
+                request.getPrioridade()
         );
     }
 
