@@ -1,6 +1,8 @@
+
 package br.com.cidadeativa.controller;
 
 import br.com.cidadeativa.dto.DenunciaRequest;
+import br.com.cidadeativa.dto.AtualizarStatusRequest;
 import br.com.cidadeativa.model.Denuncia;
 import br.com.cidadeativa.service.DenunciaService;
 import jakarta.validation.Valid;
@@ -10,20 +12,28 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
-@RestController //Informa ao Spring que a classe recebe requisições da API e retorna dados, como JSON.
-@RequestMapping("/api/denuncias") //Define o endereço-base dos endpoints.
+// Informa ao Spring que esta classe recebe requisições
+// HTTP e retorna as respostas da API, geralmente em JSON.
+@RestController
+
+// Define o endereço-base de todos os endpoints.
+@RequestMapping("/api/denuncias")
+
 public class DenunciaController {
 
+    // Referência ao serviço responsável pelas regras de negócio.
     private final DenunciaService denunciaService;
 
+    // Injeção de dependência pelo construtor.
     public DenunciaController(DenunciaService denunciaService) {
         this.denunciaService = denunciaService;
     }
 
-    @PostMapping //Define o endpoint que recebe uma nova denúncia.
-    @ResponseStatus(HttpStatus.CREATED) //Define o status HTTP quando o cadastro é concluído.
+    // 1. CADASTRAR UMA NOVA DENÚNCIA
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public Denuncia registrar(
-            @Valid @RequestBody DenunciaRequest request) {//Converte o JSON recebido em um objeto
+            @Valid @RequestBody DenunciaRequest request) {
 
         return denunciaService.registrar(
                 request.getTitulo(),
@@ -32,11 +42,14 @@ public class DenunciaController {
         );
     }
 
-    @GetMapping //Define o endpoint que lista as denúncias registradas.
+    // 2. LISTAR TODAS AS DENÚNCIAS
+    @GetMapping
     public List<Denuncia> listarTodas() {
+
         return denunciaService.listarTodas();
     }
 
+    // 3. BUSCAR UMA DENÚNCIA PELO ID
     @GetMapping("/{id}")
     public Denuncia buscarPorId(
             @PathVariable("id") Long id) {
@@ -45,9 +58,12 @@ public class DenunciaController {
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Denúncia não encontrada."));
+                                "Denúncia não encontrada."
+                        )
+                );
     }
 
+    // 4. BUSCAR UMA DENÚNCIA PELO PROTOCOLO
     @GetMapping("/protocolo/{protocolo}")
     public Denuncia buscarPorProtocolo(
             @PathVariable("protocolo") String protocolo) {
@@ -56,7 +72,21 @@ public class DenunciaController {
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,
-                                "Protocolo não encontrado."));
+                                "Protocolo não encontrado."
+                        )
+                );
+    }
+
+    // 5. ATUALIZAR O STATUS DE UMA DENÚNCIA
+    @PatchMapping("/{id}/status")
+    public Denuncia atualizarStatus(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody AtualizarStatusRequest request) {
+
+        return denunciaService.atualizarStatus(
+                id,
+                request.getStatus()
+        );
     }
 
 }
