@@ -1,18 +1,47 @@
 package br.com.cidadeativa.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.util.UUID; //gera um identificador aleatório
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "Denuncia")
 public class Denuncia {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_denuncia")
     private Long id;
+
+    @Column(name = "protocolo", nullable = false, unique = true, length = 30)
     private String protocolo;
+
+    @Column(name = "titulo", nullable = false, length = 150)
     private String titulo;
+
+    @Column(name = "descricao", nullable = false, length = 1000)
     private String descricao;
+
+    @Column(name = "data_registro", nullable = false)
     private LocalDateTime dataRegistro;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "prioridade", nullable = false, length = 20)
     private Prioridade prioridade;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
     private StatusDenuncia status;
 
+    // Construtor vazio exigido pelo JPA.
     public Denuncia() {
     }
 
@@ -86,5 +115,3 @@ public class Denuncia {
         this.status = status;
     }
 }
-
-

@@ -2,112 +2,110 @@ package br.com.cidadeativa.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import br.com.cidadeativa.dto.CadastroResponse;
 import br.com.cidadeativa.dto.LoginResponse;
 import br.com.cidadeativa.model.Usuario;
+import br.com.cidadeativa.repository.UsuarioRepository;
 
 
 @Service
 public class CadastroService {
 
-    private final Map<String, Usuario> usuariosPorEmail = new ConcurrentHashMap<>();
-    private final Map<String, Usuario> usuariosPorCpf = new ConcurrentHashMap<>();
-    private final AtomicLong proximoId = new AtomicLong(1);
+    private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public CadastroService(PasswordEncoder passwordEncoder) {
+    public CadastroService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    public synchronized CadastroResponse cadastrar(
-        String nome,
-        String email,
-        String cpf,
-        String senha,
-        String telefone
-        ) {
+    @Transactional
+    public CadastroResponse cadastrar(
+            String nome,
+            String email,
+            String cpf,
+            String senha,
+            String telefone
+    ) {
 
-    if (nome == null || nome.isBlank()) {
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "O nome não pode ser vazio."
-        );
-    }
+        if (nome == null || nome.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "O nome não pode ser vazio."
+            );
+        }
 
-    String nomeNormalizado = nome.trim();
-    String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
-    String cpfNormalizado = cpf.replaceAll("\\D", "");
+        String nomeNormalizado = nome.trim();
+        String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
+        String cpfNormalizado = cpf.replaceAll("\\D", "");
 
-    if (!cpfValido(cpfNormalizado)) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CPF inválido.");
-    }
+        if (!cpfValido(cpfNormalizado)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CPF inválido.");
+        }
 
-    if (!senhaDentroDosLimites(senha)) {
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "A senha deve ter pelo menos 8 caracteres e no máximo 72 bytes em UTF-8."
-        );
-    }
+        if (!senhaDentroDosLimites(senha)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "A senha deve ter pelo menos 8 caracteres e no máximo 72 bytes em UTF-8."
+            );
+        }
 
-    if (usuariosPorEmail.containsKey(emailNormalizado)) {
-        throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "Email já cadastrado."
-        );
-    }
-
-    if (usuariosPorCpf.containsKey(cpfNormalizado)) {
-        throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "CPF já cadastrado."
-        );
-    }
-
-    if (telefone == null || !telefone.matches("\\d{10,11}")) {
-        throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Telefone inválido. Deve ter DDD e 10 ou 11 números."
-        );
-    }
-
-    for (Usuario usuarioExistente : usuariosPorEmail.values()) {
-        if (usuarioExistente.senhaCorresponde(senha, passwordEncoder)) {
+        if (usuarioRepository.existsByEmailIgnoreCase(emailNormalizado)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Senha já cadastrada."
+                    "Email já cadastrado."
+            );
+        }
+
+        if (usuarioRepository.existsByCpf(cpfNormalizado)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "CPF já cadastrado."
+            );
+        }
+
+        if (telefone == null || !telefone.matches("\\d{10,11}")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Telefone inválido. Deve ter DDD e 10 ou 11 números."
+            );
+        }
+
+        Usuario usuario = new Usuario(
+                nomeNormalizado,
+                emailNormalizado,
+                cpfNormalizado,
+                passwordEncoder.encode(senha),
+                telefone
+        );
+
+        try {
+            Usuario salvo = usuarioRepository.save(usuario);
+
+            return new CadastroResponse(
+                    salvo.getId(),
+                    salvo.getNome(),
+                    salvo.getEmail(),
+                    salvo.getCpf(),
+                    salvo.getTelefone()
+            );
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Email ou CPF já cadastrado."
             );
         }
     }
-
-    Usuario usuario = new Usuario(
-            nomeNormalizado,
-            emailNormalizado,
-            cpfNormalizado,
-            passwordEncoder.encode(senha),
-            telefone
-    );
-
-    usuario.setId(proximoId.getAndIncrement());
-    usuariosPorEmail.put(emailNormalizado, usuario);
-    usuariosPorCpf.put(cpfNormalizado, usuario);
-
-    return new CadastroResponse(
-            usuario.getId(),
-            usuario.getNome(),
-            usuario.getEmail(),
-            usuario.getCpf(),
-            usuario.getTelefone()
-    );
-}
 
     private boolean cpfValido(String cpf) {
         if (cpf.length() != 11 || cpf.chars().distinct().count() == 1) {
@@ -137,7 +135,8 @@ public class CadastroService {
 
     public LoginResponse autenticar(String email, String senha) {
         String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
-        Usuario usuario = usuariosPorEmail.get(emailNormalizado);
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailNormalizado)
+                .orElse(null);
 
         if (!senhaDentroDosLimites(senha)
                 || usuario == null
@@ -146,13 +145,14 @@ public class CadastroService {
         }
 
         return new LoginResponse(
-            usuario.getId(),
-            usuario.getNome(),
-            usuario.getEmail()
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getEmail()
         );
     }
 
-    public synchronized void recuperarSenha(String email, String cpf, String novaSenha) {
+    @Transactional
+    public void recuperarSenha(String email, String cpf, String novaSenha) {
         if (email == null || email.isBlank() || cpf == null || cpf.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -162,7 +162,8 @@ public class CadastroService {
 
         String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
         String cpfNormalizado = cpf.replaceAll("\\D", "");
-        Usuario usuario = usuariosPorEmail.get(emailNormalizado);
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailNormalizado)
+                .orElse(null);
 
         if (usuario == null
                 || !cpfValido(cpfNormalizado)
@@ -180,16 +181,7 @@ public class CadastroService {
             );
         }
 
-        for (Usuario outroUsuario : usuariosPorEmail.values()) {
-            if (outroUsuario != usuario
-                    && outroUsuario.senhaCorresponde(novaSenha, passwordEncoder)) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Essa senha já está sendo usada por outra conta."
-                );
-            }
-        }
-
         usuario.atualizarSenhaHash(passwordEncoder.encode(novaSenha));
+        usuarioRepository.save(usuario);
     }
 }

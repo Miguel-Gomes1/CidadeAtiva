@@ -1,42 +1,30 @@
-
 package br.com.cidadeativa.service;
 
 import br.com.cidadeativa.model.Denuncia;
 import br.com.cidadeativa.model.HistoricoStatus;
 import br.com.cidadeativa.model.Prioridade;
 import br.com.cidadeativa.model.StatusDenuncia;
+import br.com.cidadeativa.repository.DenunciaRepository;
+import br.com.cidadeativa.repository.HistoricoStatusRepository;
 
 import br.com.cidadeativa.service.regras.RegraTransicaoStatus;
 import br.com.cidadeativa.service.regras.RegraTransicaoDenuncia;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class DenunciaService {
 
-    // Armazena temporariamente as denúncias em memória.
-    // Cada denúncia fica associada ao seu ID.
-    private final Map<Long, Denuncia> denuncias =
-            new ConcurrentHashMap<>();
-
-    // Gera IDs sequenciais para as denúncias.
-    private final AtomicLong proximoId =
-            new AtomicLong(1);
-
-    // Armazena o histórico de cada denúncia.
-    // A chave é o ID e o valor é uma lista de alterações.
-    private final Map<Long, List<HistoricoStatus>> historicos =
-            new ConcurrentHashMap<>();
+    // Repositórios JPA para persistir denúncias e histórico no banco.
+    private final DenunciaRepository denunciaRepository;
+    private final HistoricoStatusRepository historicoStatusRepository;
 
     // Utiliza a classe abstrata como referência.
     // A implementação concreta define as regras de
@@ -44,8 +32,16 @@ public class DenunciaService {
     private final RegraTransicaoStatus regraTransicao =
             new RegraTransicaoDenuncia();
 
+    public DenunciaService(
+            DenunciaRepository denunciaRepository,
+            HistoricoStatusRepository historicoStatusRepository) {
+        this.denunciaRepository = denunciaRepository;
+        this.historicoStatusRepository = historicoStatusRepository;
+    }
+
 
     // 1. CADASTRAR UMA DENÚNCIA
+    @Transactional
     public Denuncia registrar(
             String titulo,
             String descricao,
@@ -74,42 +70,26 @@ public class DenunciaService {
                 prioridade
         );
 
-        // Define o identificador da denúncia.
-        denuncia.setId(proximoId.getAndIncrement());
+        // Salva no banco para obter o ID gerado pelo SQL Server.
+        Denuncia salva = denunciaRepository.save(denuncia);
 
-        // Cria uma lista para o histórico inicial.
-        List<HistoricoStatus> historicoInicial =
-                new CopyOnWriteArrayList<>();
-
-        // Registra o primeiro status da denúncia.
-        historicoInicial.add(
+        // Registra o primeiro status da denúncia no histórico.
+        historicoStatusRepository.save(
                 new HistoricoStatus(
-                        denuncia.getId(),
+                        salva.getId(),
                         null,
-                        denuncia.getStatus()
+                        salva.getStatus()
                 )
         );
 
-        // Associa o histórico ao ID da denúncia.
-        historicos.put(
-                denuncia.getId(),
-                historicoInicial
-        );
-
-        // Armazena a denúncia em memória.
-        denuncias.put(
-                denuncia.getId(),
-                denuncia
-        );
-
-        return denuncia;
+        return salva;
     }
 
 
     // 2. LISTAR TODAS AS DENÚNCIAS
     public List<Denuncia> listarTodas() {
 
-        return denuncias.values()
+        return denunciaRepository.findAll()
                 .stream()
                 .sorted(Comparator.comparing(Denuncia::getId))
                 .toList();
@@ -119,9 +99,7 @@ public class DenunciaService {
     // 3. BUSCAR DENÚNCIA PELO ID
     public Optional<Denuncia> buscarPorId(Long id) {
 
-        return Optional.ofNullable(
-                denuncias.get(id)
-        );
+        return denunciaRepository.findById(id);
     }
 
 
@@ -133,17 +111,12 @@ public class DenunciaService {
             return Optional.empty();
         }
 
-        return denuncias.values()
-                .stream()
-                .filter(denuncia ->
-                        denuncia.getProtocolo()
-                                .equalsIgnoreCase(
-                                        protocolo.trim()))
-                .findFirst();
+        return denunciaRepository.findByProtocoloIgnoreCase(protocolo.trim());
     }
 
 
     // 5. ATUALIZAR O STATUS DA DENÚNCIA
+    @Transactional
     public Denuncia atualizarStatus(
             Long id,
             StatusDenuncia novoStatus) {
@@ -155,51 +128,39 @@ public class DenunciaService {
                     "O novo status é obrigatório.");
         }
 
-        // Localiza a denúncia e atualiza se ela existir.
-        Denuncia atualizada = denuncias.computeIfPresent(
-                id, (chave, denuncia) -> {
+        // Busca a denúncia no banco ou retorna 404.
+        Denuncia denuncia = denunciaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Denúncia não encontrada."));
 
-                    // Obtém o status antes da alteração.
-                    StatusDenuncia atual =
-                            denuncia.getStatus();
+        // Obtém o status antes da alteração.
+        StatusDenuncia atual = denuncia.getStatus();
 
-                    // Aplica as regras de negócio utilizando
-                    // herança e polimorfismo.
-                    if (!regraTransicao.podeAlterar(
-                            atual, novoStatus)) {
+        // Aplica as regras de negócio utilizando
+        // herança e polimorfismo.
+        if (!regraTransicao.podeAlterar(
+                atual, novoStatus)) {
 
-                        throw new ResponseStatusException(
-                                HttpStatus.CONFLICT,
-                                "Transição de status não permitida: "
-                                        + atual + " -> " + novoStatus
-                        );
-                    }
-
-                    // Atualiza o status da denúncia.
-                    denuncia.setStatus(novoStatus);
-
-                    // Registra a alteração no histórico.
-                    historicos.computeIfAbsent(
-                            id,
-                            idHistorico ->
-                                    new CopyOnWriteArrayList<>()
-                    ).add(
-                            new HistoricoStatus(
-                                    id,
-                                    atual,
-                                    novoStatus
-                            )
-                    );
-
-                    return denuncia;
-                });
-
-        // Verifica se a denúncia existe.
-        if (atualizada == null) {
             throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Denúncia não encontrada.");
+                    HttpStatus.CONFLICT,
+                    "Transição de status não permitida: "
+                            + atual + " -> " + novoStatus
+            );
         }
+
+        // Atualiza o status da denúncia.
+        denuncia.setStatus(novoStatus);
+        Denuncia atualizada = denunciaRepository.save(denuncia);
+
+        // Registra a alteração no histórico.
+        historicoStatusRepository.save(
+                new HistoricoStatus(
+                        id,
+                        atual,
+                        novoStatus
+                )
+        );
 
         return atualizada;
     }
@@ -209,7 +170,7 @@ public class DenunciaService {
     public List<HistoricoStatus> listarHistorico(Long id) {
 
         // Verifica se a denúncia existe.
-        if (!denuncias.containsKey(id)) {
+        if (!denunciaRepository.existsById(id)) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
                     "Denúncia não encontrada."
@@ -218,15 +179,13 @@ public class DenunciaService {
 
         // Retorna uma cópia não modificável do histórico.
         return List.copyOf(
-                historicos.getOrDefault(
-                        id,
-                        List.of()
-                )
+                historicoStatusRepository.findByDenunciaIdOrderByIdAsc(id)
         );
     }
 
 
     // 7. ATUALIZAR OS DADOS DE UMA DENÚNCIA
+    @Transactional
     public Denuncia atualizarDados(
             Long id,
             String titulo,
@@ -257,31 +216,23 @@ public class DenunciaService {
             );
         }
 
-        // Procura a denúncia e modifica seus dados.
-        Denuncia atualizada = denuncias.computeIfPresent(
-                id, (chave, denuncia) -> {
+        // Busca a denúncia e modifica seus dados.
+        Denuncia denuncia = denunciaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Denúncia não encontrada."
+                ));
 
-                    denuncia.setTitulo(titulo.trim());
-                    denuncia.setDescricao(descricao.trim());
-                    denuncia.setPrioridade(prioridade);
+        denuncia.setTitulo(titulo.trim());
+        denuncia.setDescricao(descricao.trim());
+        denuncia.setPrioridade(prioridade);
 
-                    return denuncia;
-                }
-        );
-
-        // Verifica se a denúncia foi encontrada.
-        if (atualizada == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Denúncia não encontrada."
-            );
-        }
-
-        return atualizada;
+        return denunciaRepository.save(denuncia);
     }
 
 
     // 8. CANCELAR UMA DENÚNCIA (EXCLUSÃO LÓGICA)
+    @Transactional
     public void cancelarDenuncia(Long id) {
 
         // Reutiliza a atualização de status existente.
