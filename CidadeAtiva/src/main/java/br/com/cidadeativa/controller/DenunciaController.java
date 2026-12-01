@@ -35,7 +35,6 @@ public class DenunciaController {
     @ResponseStatus(HttpStatus.CREATED)
     public Denuncia registrar(
             @Valid @RequestBody DenunciaRequest request) {
-
         return denunciaService.registrar(
                 request.getTitulo(),
                 request.getDescricao(),
@@ -46,7 +45,6 @@ public class DenunciaController {
     // 2. LISTAR TODAS AS DENÚNCIAS
     @GetMapping
     public List<Denuncia> listarTodas() {
-
         return denunciaService.listarTodas();
     }
 
@@ -54,7 +52,6 @@ public class DenunciaController {
     @GetMapping("/{id}")
     public Denuncia buscarPorId(
             @PathVariable("id") Long id) {
-
         return denunciaService.buscarPorId(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -68,7 +65,6 @@ public class DenunciaController {
     @GetMapping("/protocolo/{protocolo}")
     public Denuncia buscarPorProtocolo(
             @PathVariable("protocolo") String protocolo) {
-
         return denunciaService.buscarPorProtocolo(protocolo)
                 .orElseThrow(() ->
                         new ResponseStatusException(
@@ -83,7 +79,6 @@ public class DenunciaController {
     public Denuncia atualizarStatus(
             @PathVariable("id") Long id,
             @Valid @RequestBody AtualizarStatusRequest request) {
-
         return denunciaService.atualizarStatus(
                 id,
                 request.getStatus()
@@ -94,7 +89,6 @@ public class DenunciaController {
     @GetMapping("/{id}/historico")
     public List<HistoricoStatus> listarHistorico(
             @PathVariable("id") Long id) {
-
         return denunciaService.listarHistorico(id);
     }
 
@@ -103,13 +97,20 @@ public class DenunciaController {
     public Denuncia atualizarDados(
             @PathVariable("id") Long id,
             @Valid @RequestBody DenunciaRequest request) {
-
         return denunciaService.atualizarDados(
                 id,
                 request.getTitulo(),
                 request.getDescricao(),
                 request.getPrioridade()
         );
+    }
+
+    // 8. CANCELAR UMA DENÚNCIA
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelarDenuncia(
+            @PathVariable("id") Long id) {
+        denunciaService.cancelarDenuncia(id);
     }
 
 }
