@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/api/denuncias/1000/status"
+method: PATCH
+body:
+  type: json
+  content: '	{ "status": "RESOLVIDA" }'
+order: 12000

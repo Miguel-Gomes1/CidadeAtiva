@@ -1,0 +1,8 @@
+$kind: http-request
+name: "Teste D: alterar status"
+url: "{{baseUrl}}/api/denuncias/1040/historico"
+method: GET
+body:
+  type: json
+  content: '{ "status": "EM_ANALISE" }'
+order: 4000

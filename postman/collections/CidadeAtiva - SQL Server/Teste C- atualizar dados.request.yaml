@@ -1,0 +1,16 @@
+$kind: http-request
+name: "Teste C: atualizar dados"
+url: "{{baseUrl}}/api/denuncias/1000"
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"titulo\": \"Buraco próximo ao cruzamento\",\r
+
+    \    \"descricao\": \"Situação confirmada pela equipe em campo.\",\r
+
+    \    \"prioridade\": \"CRITICA\"\r
+
+    }"
+order: 3000

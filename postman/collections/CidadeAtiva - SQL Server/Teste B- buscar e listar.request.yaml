@@ -1,0 +1,5 @@
+$kind: http-request
+name: "Teste B: buscar e listar"
+url: "{{baseUrl}}/api/denuncias/protocolo/PR-71B4D949"
+method: GET
+order: 2000

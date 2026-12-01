@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/senha/recuperar"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"teste.cidadeativa@example.com\",\r
+
+    \    \"cpf\": \"52998224725\",\r
+
+    \    \"novaSenha\": \"OutraSenha123!\"\r
+
+    }"
+order: 8000

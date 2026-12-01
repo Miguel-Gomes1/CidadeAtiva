@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/api/cadastros"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"nome\": \"Pessoa de Teste\",\r
+
+    \    \"email\": \"teste.cidadeativa@example.com\",\r
+
+    \    \"cpf\": \"52998224725\",\r
+
+    \    \"senha\": \"SenhaForte123!\",\r
+
+    \    \"telefone\": \"81987654321\"\r
+
+    }"
+order: 13000
