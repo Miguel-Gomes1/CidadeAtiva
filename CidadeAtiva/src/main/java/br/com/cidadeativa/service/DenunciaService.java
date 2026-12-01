@@ -6,6 +6,9 @@ import br.com.cidadeativa.model.HistoricoStatus;
 import br.com.cidadeativa.model.Prioridade;
 import br.com.cidadeativa.model.StatusDenuncia;
 
+import br.com.cidadeativa.service.regras.RegraTransicaoStatus;
+import br.com.cidadeativa.service.regras.RegraTransicaoDenuncia;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,12 +30,19 @@ public class DenunciaService {
             new ConcurrentHashMap<>();
 
     // Gera IDs sequenciais para as denúncias.
-    private final AtomicLong proximoId = new AtomicLong(1);
+    private final AtomicLong proximoId =
+            new AtomicLong(1);
 
     // Armazena o histórico de cada denúncia.
     // A chave é o ID e o valor é uma lista de alterações.
     private final Map<Long, List<HistoricoStatus>> historicos =
             new ConcurrentHashMap<>();
+
+    // Utiliza a classe abstrata como referência.
+    // A implementação concreta define as regras de
+    // transição específicas das denúncias.
+    private final RegraTransicaoStatus regraTransicao =
+            new RegraTransicaoDenuncia();
 
 
     // 1. CADASTRAR UMA DENÚNCIA
@@ -57,14 +67,14 @@ public class DenunciaService {
                     "A prioridade é obrigatória.");
         }
 
-        // Cria a denúncia.
+        // Cria uma nova denúncia.
         Denuncia denuncia = new Denuncia(
                 titulo.trim(),
                 descricao.trim(),
                 prioridade
         );
 
-        // Define o identificador.
+        // Define o identificador da denúncia.
         denuncia.setId(proximoId.getAndIncrement());
 
         // Cria uma lista para o histórico inicial.
@@ -86,7 +96,7 @@ public class DenunciaService {
                 historicoInicial
         );
 
-        // Armazena a denúncia.
+        // Armazena a denúncia em memória.
         denuncias.put(
                 denuncia.getId(),
                 denuncia
@@ -153,15 +163,19 @@ public class DenunciaService {
                     StatusDenuncia atual =
                             denuncia.getStatus();
 
-                    // Verifica se a transição é válida.
-                    if (!transicaoPermitida(atual, novoStatus)) {
+                    // Aplica as regras de negócio utilizando
+                    // herança e polimorfismo.
+                    if (!regraTransicao.podeAlterar(
+                            atual, novoStatus)) {
+
                         throw new ResponseStatusException(
                                 HttpStatus.CONFLICT,
                                 "Transição de status não permitida: "
-                                        + atual + " -> " + novoStatus);
+                                        + atual + " -> " + novoStatus
+                        );
                     }
 
-                    // Atualiza o status.
+                    // Atualiza o status da denúncia.
                     denuncia.setStatus(novoStatus);
 
                     // Registra a alteração no histórico.
@@ -180,7 +194,7 @@ public class DenunciaService {
                     return denuncia;
                 });
 
-        // Verifica se a denúncia foi encontrada.
+        // Verifica se a denúncia existe.
         if (atualizada == null) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
@@ -191,47 +205,7 @@ public class DenunciaService {
     }
 
 
-    // 6. VALIDAR AS TRANSIÇÕES DE STATUS
-    private boolean transicaoPermitida(
-            StatusDenuncia atual,
-            StatusDenuncia novo) {
-
-        return switch (atual) {
-
-            case RECEBIDA ->
-                    novo == StatusDenuncia.EM_ANALISE
-                            || novo == StatusDenuncia.CANCELADA;
-
-            case EM_ANALISE ->
-                    novo == StatusDenuncia.CLASSIFICADA
-                            || novo == StatusDenuncia.AGUARDANDO_INFORMACAO
-                            || novo == StatusDenuncia.CANCELADA;
-
-            case AGUARDANDO_INFORMACAO ->
-                    novo == StatusDenuncia.EM_ANALISE
-                            || novo == StatusDenuncia.CANCELADA;
-
-            case CLASSIFICADA ->
-                    novo == StatusDenuncia.ENCAMINHADA
-                            || novo == StatusDenuncia.CANCELADA;
-
-            case ENCAMINHADA ->
-                    novo == StatusDenuncia.EM_ATENDIMENTO
-                            || novo == StatusDenuncia.CANCELADA;
-
-            case EM_ATENDIMENTO ->
-                    novo == StatusDenuncia.RESOLVIDA
-                            || novo == StatusDenuncia.AGUARDANDO_INFORMACAO;
-
-            case RESOLVIDA ->
-                    novo == StatusDenuncia.ENCERRADA;
-
-            case ENCERRADA, CANCELADA -> false;
-        };
-    }
-
-
-    // 7. CONSULTAR O HISTÓRICO DE UMA DENÚNCIA
+    // 6. CONSULTAR O HISTÓRICO DE UMA DENÚNCIA
     public List<HistoricoStatus> listarHistorico(Long id) {
 
         // Verifica se a denúncia existe.
@@ -251,7 +225,8 @@ public class DenunciaService {
         );
     }
 
-    // 8. ATUALIZAR OS DADOS DE UMA DENÚNCIA
+
+    // 7. ATUALIZAR OS DADOS DE UMA DENÚNCIA
     public Denuncia atualizarDados(
             Long id,
             String titulo,
@@ -294,7 +269,7 @@ public class DenunciaService {
                 }
         );
 
-        // Verifica se a denúncia existe.
+        // Verifica se a denúncia foi encontrada.
         if (atualizada == null) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
@@ -303,6 +278,19 @@ public class DenunciaService {
         }
 
         return atualizada;
+    }
+
+
+    // 8. CANCELAR UMA DENÚNCIA (EXCLUSÃO LÓGICA)
+    public void cancelarDenuncia(Long id) {
+
+        // Reutiliza a atualização de status existente.
+        // Assim, respeitamos as regras de transição
+        // e registramos o cancelamento no histórico.
+        atualizarStatus(
+                id,
+                StatusDenuncia.CANCELADA
+        );
     }
 
 }
