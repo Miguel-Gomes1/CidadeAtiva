@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/denuncias/1020/status"
+method: GET
+order: 11000

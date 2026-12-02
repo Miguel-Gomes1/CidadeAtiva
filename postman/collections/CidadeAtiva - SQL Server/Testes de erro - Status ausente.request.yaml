@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/api/denuncias/1000/status"
+method: PATCH
+order: 9000

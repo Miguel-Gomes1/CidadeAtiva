@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/denuncias"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"titulo\": \"Buraco na Avenida Central\",\r
+
+    \    \"descricao\": \"Buraco grande próximo à faixa de pedestres.\",\r
+
+    \    \"prioridade\": \"ALTA\"\r
+
+    }"
+order: 1000

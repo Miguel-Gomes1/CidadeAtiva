@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"teste.cidadeativa@example.com\",\r
+
+    \    \"senha\": \"SenhaErrada999\"\r
+
+    }"
+order: 14000
