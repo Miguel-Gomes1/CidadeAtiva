@@ -153,6 +153,15 @@ public class DenunciaService {
         denuncia.setStatus(novoStatus);
         Denuncia atualizada = denunciaRepository.save(denuncia);
 
+        // Registra a alteração no histórico.
+        historicoStatusRepository.save(
+                new HistoricoStatus(
+                        id,
+                        atual,
+                        novoStatus
+                )
+        );
+
         return atualizada;
     }
 
