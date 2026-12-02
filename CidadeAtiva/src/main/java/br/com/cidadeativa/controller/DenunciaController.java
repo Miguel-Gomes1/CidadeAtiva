@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 // Informa ao Spring que esta classe recebe requisições
-// HTTP e retorna as respostas da API, geralmente em JSON
+// HTTP e retorna as respostas da API, geralmente em JSON.
 @RestController
 
 // Define o endereço-base de todos os endpoints.
